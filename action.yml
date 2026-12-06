@@ -1,0 +1,26 @@
+name: Seoul Postcards
+description: Add a Seoul pixel-art postcard with lanterns for your GitHub activity to your profile.
+author: WEB-0
+branding:
+  icon: map-pin
+  color: purple
+inputs:
+  theme:
+    description: Choose seochon, gwanghwamun, jongno, yeouido, or namsan.
+    required: false
+    default: seochon
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install the image renderer
+      shell: bash
+      run: python -m pip install --disable-pip-version-check "Pillow==12.3.0"
+    - name: Render and publish the postcard
+      shell: bash
+      env:
+        POSTCARD_THEME: ${{ inputs.theme }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/publish.sh"

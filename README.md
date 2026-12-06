@@ -1,15 +1,29 @@
 # Seoul Postcards
 
-Hang a year of GitHub activity outside a Seochon bookshop. Each red-and-blue *cheongsachorong* lantern marks one day. Brighter lanterns mean more activity. Below the street, a *bojagi* patchwork shows the languages in your repositories.
+Hang a year of GitHub activity outside a Seochon bookshop or along the Han River. Each red-and-blue *cheongsachorong* lantern marks one day. Brighter lanterns mean more activity. A *bojagi* patchwork shows the languages in your repositories.
 
-![Demo of a Seochon bookshop, a calendar with 323 lit lanterns, a language quilt, and a release stamp](examples/seochon.png)
+[Add a postcard to your profile ↓](#add-a-postcard-to-your-profile)
 
-*Seochon demo with 323 active days out of 365. The account, projects, and numbers in this illustration are sample data. Your installed postcard uses your GitHub activity.*
+## Choose a neighborhood
+
+These five postcards show the same sample year, with 323 of 365 lanterns lit. Your installed postcard uses your own GitHub activity. Select any image to open the full-size postcard.
+
+**Seochon · The bookshop alley**
+
+[![Seochon demo postcard with a bookshop under tiled hanok roofs, 323 lit lanterns, a language quilt, and a release stamp](examples/seochon.png)](examples/seochon.png)
+
+| Gwanghwamun · Palace plaza | Yeouido · Han River skyline |
+| --- | --- |
+| [![Gwanghwamun demo postcard with King Sejong and the palace gate above the lantern calendar](examples/gwanghwamun.png)](examples/gwanghwamun.png) | [![Yeouido demo postcard with the 63 Building and Parc.1 reflected in the Han River above the lantern calendar](examples/yeouido.png)](examples/yeouido.png) |
+
+| Jongno · Cheonggyecheon stream | Namsan · The hilltop tower |
+| --- | --- |
+| [![Jongno demo postcard with evening market lights along Cheonggyecheon above the lantern calendar](examples/jongno.png)](examples/jongno.png) | [![Namsan demo postcard with a cable car below N Seoul Tower above the lantern calendar](examples/namsan.png)](examples/namsan.png) |
 
 ## Add a postcard to your profile
 
 1. Open your **public profile repository**. Its name must match your GitHub username. For example, `octocat` would use `octocat/octocat`. Create the repository with a README if you are setting up a profile for the first time. [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
-2. In that repository, choose **Add file → Create new file**. Name it `.github/workflows/seoul-postcard.yml`, paste the workflow below, and commit it to the default branch. [Copy the workflow file](examples/profile-workflow.yml)
+2. In that repository, choose **Add file → Create new file**. Name it `.github/workflows/seoul-postcard.yml` and paste the workflow below. For `theme`, use `seochon` (the default), `gwanghwamun`, `yeouido`, `jongno`, or `namsan`. Commit the file to the default branch. [Copy the workflow file](examples/profile-workflow.yml)
 
 ```yaml
 name: Seoul Postcard
@@ -35,21 +49,9 @@ jobs:
           theme: seochon
 ```
 
-3. Open **Actions → Seoul Postcard → Run workflow**. Select the default branch and run it once. When the job succeeds, visit `github.com/YOUR-USERNAME` to see your postcard.
+3. Open **Actions → Seoul Postcard → Run workflow**. Select the default branch and run it once. When the job succeeds, visit `github.com/YOUR-USERNAME` to see your postcard. To switch neighborhoods later, change `theme` in the workflow and run it again.
 
-The action uses GitHub's built-in token. It commits `profile/seochon.png` and appends an image with working project, PR, and release links to your README. Later runs refresh that same block. The example schedule runs daily at **18:17 UTC**, or **03:17 the following morning in Seoul**.
-
-## Choose a neighborhood
-
-Change `theme: seochon` in your workflow to any of these values and run it again. The README will point to the new scene.
-
-| Theme | Scene |
-| --- | --- |
-| `seochon` | A bookshop, tiled hanok roofs, and a narrow alley. [View scene](seoul-pixel/assets/seochon.png) |
-| `gwanghwamun` | Gwanghwamun Gate and King Sejong overlooking the plaza. [View scene](seoul-pixel/assets/gwanghwamun.png) |
-| `jongno` | Streamside stalls and evening lights along Cheonggyecheon. [View scene](seoul-pixel/assets/jongno.png) |
-| `yeouido` | The 63 Building and Parc.1 reflected in the Han River. [View scene](seoul-pixel/assets/yeouido.png) |
-| `namsan` | A cable car crossing the hillside below N Seoul Tower. [View scene](seoul-pixel/assets/namsan.png) |
+The action uses GitHub's built-in token. It commits the image (for example, `profile/seochon.png`) and appends it to your README with links to the featured project, PR, and release when available. Later runs refresh that same block. The example schedule runs daily at **18:17 UTC**, or **03:17 the following morning in Seoul**.
 
 ## Read the details
 

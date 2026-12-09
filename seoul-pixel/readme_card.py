@@ -5,8 +5,30 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-OPEN = re.compile(r"^<!-- seoul-postcard:([a-z]+) -->\r?$", re.MULTILINE)
-CLOSE = re.compile(r"^<!-- /seoul-postcard -->\r?$", re.MULTILINE)
+MARKUP = re.compile(
+    r"^(?: {0,3}(?P<fence>`{3,}|~{3,})(?P<info>[^\r\n]*)"
+    r"|(?P<opening><!-- seoul-postcard:[a-z]+ -->)|<!-- /seoul-postcard -->)\r?$",
+    re.MULTILINE,
+)
+
+
+def postcard_markers(text):
+    starts, ends = [], []
+    fence = ""
+    for match in MARKUP.finditer(text):
+        run = match["fence"]
+        if run is None:
+            if not fence:
+                markers = starts if match["opening"] else ends
+                markers.append(match)
+        elif fence:
+            if run.startswith(fence) and not match["info"].strip(" \t"):
+                fence = ""
+        elif run.startswith("~") or "`" not in match["info"]:
+            fence = run
+    if fence and not starts and not ends:
+        raise ValueError("Close the fenced code block before appending a Seoul postcard.")
+    return starts, ends
 
 
 def link(label, url):
@@ -19,7 +41,7 @@ def update_readme(path, theme, login, count, feature, mail, release, demo, metri
     if path.exists():
         with path.open(encoding="utf-8", newline="") as stream:
             original = stream.read()
-    starts, ends = list(OPEN.finditer(original)), list(CLOSE.finditer(original))
+    starts, ends = postcard_markers(original)
     if starts or ends:
         if len(starts) != 1 or len(ends) != 1 or starts[0].end() >= ends[0].start():
             raise ValueError("Expected one complete pair of Seoul postcard markers in the README.")

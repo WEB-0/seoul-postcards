@@ -129,10 +129,11 @@ query SeoulMail($login: String!, $after: String) {
 """
 
 
-def public_repo_merges(full_name, login, start, token):
+def public_repo_merges(full_name, login, start, token, latest_update=""):
     """Read public PRs at their source when the account-level feed omits them."""
     page = 1
     path = quote(full_name, safe="/")
+    calendar_start = start.isoformat()
     while True:
         url = (f"https://api.github.com/repos/{path}/pulls?state=closed"
                f"&sort=updated&direction=desc&per_page=100&page={page}")
@@ -154,13 +155,17 @@ def public_repo_merges(full_name, login, start, token):
                 continue
             author = (item.get("user") or {}).get("login", "")
             if item.get("merged_at") and author.casefold() == login.casefold():
+                latest_update = max(latest_update, item["updated_at"])
                 yield {
                     "number": item["number"], "url": item["html_url"],
                     "mergedAt": item["merged_at"], "updatedAt": item["updated_at"],
                     "repository": {"name": full_name.split("/", 1)[1], "nameWithOwner": full_name},
                     "external": False,
                 }
-        if len(items) < 100 or items[-1]["updated_at"][:10] < start.isoformat():
+        if len(items) < 100:
+            return
+        # Older pages must be irrelevant to both the calendar and the featured PR.
+        if latest_update and items[-1]["updated_at"] < min(calendar_start, latest_update):
             return
         page += 1
 
@@ -187,9 +192,13 @@ def fetch_mail(login, token, start, end, public_repos, count_days=False):
 
     # GitHub app tokens can get a partial or empty user feed even for public PRs.
     if count_days or not records:
+        # An external PR already wins the address slot over every owned-repository PR.
+        latest_update = (start.isoformat() if found_external else
+                         max((pull["updatedAt"] for pull in records.values()), default=""))
         for full_name in public_repos:
-            for pull in public_repo_merges(full_name, login, start, token):
+            for pull in public_repo_merges(full_name, login, start, token, latest_update):
                 records.setdefault(pull["url"], pull)
+                latest_update = max(latest_update, pull["updatedAt"])
     dated = Counter()
     if count_days:
         for pull in records.values():

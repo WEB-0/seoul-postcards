@@ -1,7 +1,7 @@
 """Render a GitHub contribution calendar below each Seoul pixel-art scene."""
 import argparse
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from random import Random
@@ -16,6 +16,7 @@ from textiles import fabric, motif_tile
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 PROFILE = HERE.parent / "profile"
+DEMO_END = date(2026, 12, 6)  # Sample year used by the postcards in examples/.
 WIDTH, SCENE_HEIGHT = 1248, 416
 INK, PAPER, MUTED = "#17192e", "#fff0d9", "#bbc0d3"
 THEMES = {
@@ -184,7 +185,8 @@ def main():
     parser.add_argument("--readme", type=Path, help="refresh a marked block in this README")
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
-    start = now.date() - timedelta(days=364)
+    end = DEMO_END if args.demo else now.date()
+    start = end - timedelta(days=364)
     metric = "contributions"
     if args.demo:
         days = sample_days(start)
@@ -193,8 +195,8 @@ def main():
         login = "demo"
         feature = {"name": "lantern-atlas", "nameWithOwner":"demo/lantern-atlas"}
         release = {"name":"lantern-atlas", "tagName":"v1.4.0",
-                   "publishedAt":(now.date()-timedelta(days=8)).isoformat()}
-        mail = {"number":42,"external":True,"mergedAt":(now.date()-timedelta(days=3)).isoformat(),
+                   "publishedAt":(end - timedelta(days=8)).isoformat()}
+        mail = {"number":42,"external":True,"mergedAt":(end - timedelta(days=3)).isoformat(),
                 "repository":{"name":"pixel-garden","nameWithOwner":"demo-studio/pixel-garden"}}
         joined = "2019-03-01"
     else:
@@ -206,7 +208,7 @@ def main():
             languages, repo_stats, release, popular, public_repos = fetch_repositories(login, token)
             feature = pinned or popular
             empty_calendar = not any(count for count, _ in days.values())
-            mail, merged_days = fetch_mail(login, token, start, now.date(), public_repos, count_days=empty_calendar)
+            mail, merged_days = fetch_mail(login, token, start, end, public_repos, count_days=empty_calendar)
             if empty_calendar and merged_days:
                 metric = "merged"
                 days = {}
@@ -218,7 +220,7 @@ def main():
             parser.exit(1, f"Could not read GitHub profile data: {error}\n")
     args.output.mkdir(parents=True, exist_ok=True)
     dest = args.output / f"{args.theme}.png"
-    card = render(args.theme, days, languages, repo_stats, release, joined, now.date(), args.demo,
+    card = render(args.theme, days, languages, repo_stats, release, joined, end, args.demo,
                   login, feature, mail, metric)
     card.save(dest, optimize=True)
     print(dest)

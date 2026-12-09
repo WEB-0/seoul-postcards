@@ -75,7 +75,7 @@ With no qualifying PR, the address side shows the date you joined GitHub. With n
 
 ## Preview locally
 
-From a checkout of this project, run the following with Python 3.13. Demo mode works offline after Pillow is installed.
+From a checkout of this project, run the following with Python 3.13. Demo mode works offline after Pillow is installed. It uses the same sample year ending December 6, 2026 as the postcards above.
 
 ```sh
 python -m pip install "Pillow==12.3.0"

@@ -6,7 +6,7 @@ branding:
   color: purple
 inputs:
   theme:
-    description: Choose seochon, gwanghwamun, jongno, yeouido, or namsan.
+    description: Choose seochon, gwanghwamun, jongno, yeouido, namsan, or daily to rotate by Seoul date.
     required: false
     default: seochon
 runs:

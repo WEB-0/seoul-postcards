@@ -1,0 +1,39 @@
+import os
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "seoul-pixel"))
+import render
+
+
+class DailyThemeTests(unittest.TestCase):
+    def test_rotation_repeats_every_five_seoul_dates(self):
+        start = date(2026, 12, 19)
+        expected = ["namsan", "seochon", "gwanghwamun", "jongno", "yeouido", "namsan"]
+        self.assertEqual([render.daily_theme(start + timedelta(days=i)) for i in range(6)], expected)
+
+    def test_midnight_changes_the_scene_but_keeps_one_file_and_one_readme_block(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            readme = output / "README.md"
+            args = ["render.py", "--theme", "daily", "--output", directory, "--readme", str(readme)]
+            with (patch.object(sys, "argv", args),
+                  patch.dict(os.environ, GITHUB_REPOSITORY_OWNER="octo", GITHUB_TOKEN="mock"),
+                  patch.object(render, "datetime") as clock,
+                  patch.object(render, "fetch_activity", return_value=({}, "2020-01-01", None)),
+                  patch.object(render, "fetch_repositories", return_value=({}, {"repos": 0, "stars": 0}, None, None, [])),
+                  patch.object(render, "fetch_mail", return_value=(None, {}))):
+                midnight = datetime(2026, 12, 18, 15, tzinfo=timezone.utc)
+                for instant, name in [(midnight - timedelta(seconds=1), "Yeouido"), (midnight, "Namsan")]:
+                    clock.now.return_value = instant
+                    render.main()
+                    text = readme.read_text()
+                    self.assertEqual(text.count("<!-- seoul-postcard:"), 1)
+                    self.assertIn(f"<!-- seoul-postcard:{name.lower()} -->", text)
+                    self.assertIn(f'alt="{name}, Seoul.', text)
+                    self.assertIn('src="./daily.png"', text)
+                    self.assertEqual(list(output.glob("*.png")), [output / "daily.png"])

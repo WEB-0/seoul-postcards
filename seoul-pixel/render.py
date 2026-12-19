@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from random import Random
+from zoneinfo import ZoneInfo
 from github_data import fetch_activity, fetch_repositories, fetch_mail
 from postage import draw_mail, fit_text, storefront
 from readme_card import update_readme
@@ -23,6 +24,12 @@ THEMES = {
     "seochon": "#899773", "gwanghwamun": "#bf7c59", "jongno": "#508c89",
     "yeouido": "#ac8251", "namsan": "#8d6b9c",
 }
+
+
+def daily_theme(today):
+    """Follow the rotation used on WEB-0's profile, independent of runner time zone."""
+    themes = tuple(THEMES)
+    return themes[today.toordinal() % len(themes)]
 
 
 def sample_days(start):
@@ -180,7 +187,8 @@ def render(theme, days, languages, repo_stats, release, joined, end, demo, login
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="use clearly marked sample data")
-    parser.add_argument("--theme", choices=THEMES, default="seochon", help="neighborhood to render (default: seochon)")
+    parser.add_argument("--theme", choices=(*THEMES, "daily"), default="seochon",
+                        help="choose a neighborhood or rotate by Seoul date with daily (default: seochon)")
     parser.add_argument("--output", type=Path, default=PROFILE)
     parser.add_argument("--readme", type=Path, help="refresh a marked block in this README")
     args = parser.parse_args()
@@ -219,14 +227,19 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             parser.exit(1, f"Could not read GitHub profile data: {error}\n")
     args.output.mkdir(parents=True, exist_ok=True)
+    # Keep the output path stable for publish.sh, but label the actual neighborhood.
     dest = args.output / f"{args.theme}.png"
-    card = render(args.theme, days, languages, repo_stats, release, joined, end, args.demo,
+    theme = args.theme
+    if theme == "daily":
+        today = DEMO_END if args.demo else now.astimezone(ZoneInfo("Asia/Seoul")).date()
+        theme = daily_theme(today)
+    card = render(theme, days, languages, repo_stats, release, joined, end, args.demo,
                   login, feature, mail, metric)
     card.save(dest, optimize=True)
     print(dest)
     if args.readme:
         count = sum(value[0] for value in days.values())
-        update_readme(args.readme, args.theme, login, count, feature, mail, release, args.demo, metric, dest)
+        update_readme(args.readme, theme, login, count, feature, mail, release, args.demo, metric, dest)
 
 
 if __name__ == "__main__":

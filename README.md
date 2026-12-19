@@ -22,7 +22,7 @@ These five postcards show the same sample year, with 323 of 365 lanterns lit. Yo
 
 ## Add a postcard to your profile
 
-1. Open your **public profile repository**. Its name must match your GitHub username. For example, `octocat` would use `octocat/octocat`. Create the repository with a README if you are setting up a profile for the first time. [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
+1. Review [what the action publishes](https://github.com/WEB-0/seoul-postcards#privacy-and-support), then open your **public profile repository**. Its name must match your GitHub username. For example, `octocat` would use `octocat/octocat`. Create the repository with a README if you are setting up a profile for the first time. [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
 2. In that repository, choose **Add file → Create new file**. Name it `.github/workflows/seoul-postcard.yml` and paste the workflow below. Use `theme: daily` for a different neighborhood each day, or pick `seochon` (the default), `gwanghwamun`, `jongno`, `yeouido`, or `namsan` to keep one scene. Commit the file to the default branch. [Copy the workflow file](examples/profile-workflow.yml)
 
 ```yaml
@@ -85,6 +85,17 @@ python seoul-pixel/render.py --demo --theme namsan --output preview
 ```
 
 Open `preview/namsan.png` to see the result. With `--demo --theme daily`, the fixed sample date always produces Gwanghwamun in `preview/daily.png`. To suggest a fix or a neighborhood, [open an issue](https://github.com/WEB-0/seoul-postcards/issues).
+
+## Privacy and support
+
+WEB-0 maintains Seoul Postcards and is responsible for the action’s handling of your data, including its privacy, security, and integrity. The action runs in your workflow. It has no separate WEB-0 server, tracking pixel, or analytics service.
+
+- **What it reads.** The renderer uses GitHub’s API to read your login, join date, contribution calendar, public pins, repositories, language totals, star counts, releases, and merged pull requests. Counts reflect what GitHub makes visible to the workflow. The renderer uses this information to draw the postcard and choose its links. It reads your README to place the card.
+- **What it publishes.** The workflow uses its built-in token to commit the PNG and README to your repository. Anyone can see and copy those files in a public repository. The card can reveal when you were active. Review your contribution visibility before enabling the workflow. Never paste a personal token into the workflow or an issue.
+- **Where it runs.** The example uses a GitHub-hosted runner. GitHub hosts your repository and workflow logs and may process data in your region, the United States, and other countries where it or its providers operate. See [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). If you use your own runner, you control where it runs and how its workspace is stored.
+- **How to stop.** Disable or remove the workflow, delete the marked README block and any generated PNGs you want to remove, and commit the changes. Earlier versions may remain in Git history, forks, and other copies.
+
+For help or privacy questions, [contact WEB-0](https://github.com/WEB-0) or [open a public issue](https://github.com/WEB-0/seoul-postcards/issues). Keep sensitive details out of public reports.
 
 ## Credits and licenses
 

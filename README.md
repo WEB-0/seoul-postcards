@@ -23,7 +23,7 @@ These five postcards show the same sample year, with 323 of 365 lanterns lit. Yo
 ## Add a postcard to your profile
 
 1. Open your **public profile repository**. Its name must match your GitHub username. For example, `octocat` would use `octocat/octocat`. Create the repository with a README if you are setting up a profile for the first time. [GitHub's profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
-2. In that repository, choose **Add file → Create new file**. Name it `.github/workflows/seoul-postcard.yml` and paste the workflow below. For `theme`, use `seochon` (the default), `gwanghwamun`, `yeouido`, `jongno`, or `namsan`. Commit the file to the default branch. [Copy the workflow file](examples/profile-workflow.yml)
+2. In that repository, choose **Add file → Create new file**. Name it `.github/workflows/seoul-postcard.yml` and paste the workflow below. Use `theme: daily` for a different neighborhood each day, or pick `seochon` (the default), `gwanghwamun`, `jongno`, `yeouido`, or `namsan` to keep one scene. Commit the file to the default branch. [Copy the workflow file](examples/profile-workflow.yml)
 
 ```yaml
 name: Seoul Postcard
@@ -44,14 +44,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: WEB-0/seoul-postcards@v1.0.0
+      - uses: WEB-0/seoul-postcards@v1.1.0
         with:
-          theme: seochon
+          theme: daily
 ```
 
 3. Open **Actions → Seoul Postcard → Run workflow**. Select the default branch and run it once. When the job succeeds, visit `github.com/YOUR-USERNAME` to see your postcard. To switch neighborhoods later, change `theme` in the workflow and run it again.
 
-The action uses GitHub's built-in token. It commits the image (for example, `profile/seochon.png`) and appends it to your README with links to the featured project, PR, and release when available. Later runs refresh that same block. The example schedule runs daily at **18:17 UTC**, or **03:17 the following morning in Seoul**.
+**Daily rotation** cycles through Seochon, Gwanghwamun, Jongno, Yeouido, and Namsan. The first run after midnight in Seoul picks the next scene. Repeat runs that day keep it. Each run writes `profile/daily.png` and names the scene in the image and alt text. The contribution calendar still uses UTC. [See a live postcard](https://github.com/WEB-0).
+
+The action uses GitHub's built-in token. It commits the image and appends it to your README with links to the featured project, PR, and release when available. Later runs refresh that same block. The example schedule runs daily at **18:17 UTC**, or **03:17 the following morning in Seoul**.
 
 ## Read the details
 
@@ -82,7 +84,7 @@ python -m pip install "Pillow==12.3.0"
 python seoul-pixel/render.py --demo --theme namsan --output preview
 ```
 
-Open `preview/namsan.png` to see the result. To suggest a fix or a neighborhood, [open an issue](https://github.com/WEB-0/seoul-postcards/issues).
+Open `preview/namsan.png` to see the result. With `--demo --theme daily`, the fixed sample date always produces Gwanghwamun in `preview/daily.png`. To suggest a fix or a neighborhood, [open an issue](https://github.com/WEB-0/seoul-postcards/issues).
 
 ## Credits and licenses
 

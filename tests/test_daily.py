@@ -39,6 +39,14 @@ class DailyThemeTests(unittest.TestCase):
                 self.assertEqual(card.read_bytes(), b"previous card")
                 self.assertEqual(readme.read_text(), "<!-- seoul-postcard:namsan -->")
 
+    def test_half_size_preview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["render", "--demo", "--output", tmp, "--width", str(render.WIDTH // 2)]
+            with patch.object(sys, "argv", args):
+                render.main()
+            with render.Image.open(Path(tmp) / "seochon.png") as image:
+                self.assertEqual(image.size, (render.WIDTH // 2, 498))
+
     def test_failed_png_write_preserves_previous_card(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)

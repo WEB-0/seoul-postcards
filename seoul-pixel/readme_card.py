@@ -35,7 +35,7 @@ def link(label, url):
     return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
 
 
-def update_readme(path, theme, login, count, feature, mail, release, demo, metric, image_path):
+def update_readme(path, theme, login, count, feature, mail, release, demo, metric, image_path, *, summary=""):
     path = Path(path)
     original = ""
     if path.exists():
@@ -51,6 +51,8 @@ def update_readme(path, theme, login, count, feature, mail, release, demo, metri
     unit = "public merged PRs" if metric == "merged" else "contributions"
     alt = (f"{theme.capitalize()}, Seoul. {login}: {count:,} {unit} in 365 days. "
            "Each lantern is a day. Woven bands show repository language shares.")
+    if summary:
+        alt += " " + summary
     if demo:
         alt = "DEMO. " + alt
     relative_image = quote(os.path.relpath(image_path, path.parent).replace(os.sep, "/"))

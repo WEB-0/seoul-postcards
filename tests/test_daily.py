@@ -25,7 +25,7 @@ class DailyThemeTests(unittest.TestCase):
                   patch.dict(os.environ, GITHUB_REPOSITORY_OWNER="octo", GITHUB_TOKEN="mock"),
                   patch.object(render, "datetime") as clock,
                   patch.object(render, "fetch_activity", return_value=({}, "2020-01-01", None)),
-                  patch.object(render, "fetch_repositories", return_value=({}, {"repos": 0, "stars": 0}, None, None, [])),
+                  patch.object(render, "fetch_repositories", return_value=({"C++": 3, "R&D": 1}, {"repos": 7, "stars": 21}, None, None, [])),
                   patch.object(render, "fetch_mail", return_value=(None, {}))):
                 midnight = datetime(2026, 12, 18, 15, tzinfo=timezone.utc)
                 for instant, name in [(midnight - timedelta(seconds=1), "Yeouido"), (midnight, "Namsan")]:
@@ -35,5 +35,7 @@ class DailyThemeTests(unittest.TestCase):
                     self.assertEqual(text.count("<!-- seoul-postcard:"), 1)
                     self.assertIn(f"<!-- seoul-postcard:{name.lower()} -->", text)
                     self.assertIn(f'alt="{name}, Seoul.', text)
+                    self.assertIn('7 repositories, 21 stars', text)
+                    self.assertIn('C++ 75%, R&amp;D 25%', text)
                     self.assertIn('src="./daily.png"', text)
                     self.assertEqual(list(output.glob("*.png")), [output / "daily.png"])

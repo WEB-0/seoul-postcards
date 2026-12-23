@@ -80,6 +80,11 @@ def language_groups(totals):
     return ranked[:3] + [("Other", sum(size for _, size in ranked[3:]))]
 
 
+def percentage(size, total):
+    share = size * 100 / total
+    return "<0.1%" if share < .05 else f"{share:.1f}".removesuffix(".0") + "%"
+
+
 def language_panel(card, totals, small):
     draw = ImageDraw.Draw(card)
     groups = language_groups(totals)
@@ -101,8 +106,7 @@ def language_panel(card, totals, small):
         swatch.paste("#fff1cf", (0,0,32,26), motif_tile(rank))
         card.paste(swatch, (lx,ly))
         draw.text((lx+43,ly+5), fit_text(draw,name,small,181), font=small, fill=PAPER, anchor="lt")
-        share = size * 100 / total
-        percent = "<0.1%" if share < .05 else f"{share:.1f}".removesuffix(".0") + "%"
+        percent = percentage(size, total)
         draw.text((lx+303,ly+5), percent, font=small, fill=PAPER, anchor="rt")
 
 
@@ -239,7 +243,13 @@ def main():
     print(dest)
     if args.readme:
         count = sum(value[0] for value in days.values())
-        update_readme(args.readme, theme, login, count, feature, mail, release, args.demo, metric, dest)
+        groups = language_groups(languages)
+        total = sum(size for _, size in groups)
+        shares = ", ".join(f"{name} {percentage(size, total)}" for name, size in groups)
+        summary = (f"{repo_stats['repos']:,} repositories, {repo_stats['stars']:,} stars. "
+                   + (shares or "No language data") + ".")
+        update_readme(args.readme, theme, login, count, feature, mail, release, args.demo,
+                      metric, dest, summary=summary)
 
 
 if __name__ == "__main__":

@@ -196,9 +196,20 @@ def main():
                         help="choose a neighborhood or rotate by Seoul date with daily (default: seochon)")
     parser.add_argument("--output", type=Path, default=PROFILE)
     parser.add_argument("--readme", type=Path, help="refresh a marked block in this README")
+    parser.add_argument("--demo-date", metavar="YYYY-MM-DD", help="last day of the sample calendar")
     args = parser.parse_args()
+    demo_end = DEMO_END
+    if args.demo_date is not None:
+        if not args.demo:
+            parser.error("--demo-date requires --demo")
+        try:
+            demo_end = date.fromisoformat(args.demo_date)
+        except ValueError:
+            parser.error("use YYYY-MM-DD for --demo-date")
+        if demo_end.isoformat() != args.demo_date or demo_end < date(2019, 3, 1):
+            parser.error("use YYYY-MM-DD on or after the sample profile creation date (2019-03-01)")
     now = datetime.now(timezone.utc)
-    end = DEMO_END if args.demo else now.date()
+    end = demo_end if args.demo else now.date()
     start = end - timedelta(days=364)
     metric = "contributions"
     if args.demo:
@@ -236,7 +247,7 @@ def main():
     dest = args.output / f"{args.theme}.png"
     theme = args.theme
     if theme == "daily":
-        today = DEMO_END if args.demo else now.astimezone(ZoneInfo("Asia/Seoul")).date()
+        today = demo_end if args.demo else now.astimezone(ZoneInfo("Asia/Seoul")).date()
         theme = daily_theme(today)
     card = render(theme, days, languages, repo_stats, release, joined, end, args.demo,
                   login, feature, mail, metric)

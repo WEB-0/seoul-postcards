@@ -11,6 +11,21 @@ import render
 
 
 class DailyThemeTests(unittest.TestCase):
+    def test_demo_date_controls_calendar_and_scene(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(render, "render") as draw:
+            flags = ["render", "--demo", "--demo-date", "2026-12-19", "--theme", "daily", "--output", tmp]
+            draw.return_value.save.side_effect = lambda path, **kw: Path(path).touch()
+            with patch.object(sys, "argv", flags):
+                render.main()
+            args = draw.call_args.args
+            self.assertEqual(args[0], "namsan")
+            self.assertEqual(max(args[1]), date(2026, 12, 19))
+            self.assertEqual(args[6], max(args[1]))
+            for bad in [flags[2:], ["--demo", "--demo-date", "2026-02-29"]]:
+                with patch.object(sys, "argv", ["render", *bad]), self.assertRaises(SystemExit) as error:
+                    render.main()
+                self.assertEqual(error.exception.code, 2)
+
     def test_failed_png_write_preserves_previous_card(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)

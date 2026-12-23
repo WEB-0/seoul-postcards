@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 from github_data import fetch_activity, fetch_repositories, fetch_mail
 from postage import draw_mail, fit_text, storefront
-from readme_card import update_readme
+from readme_card import read_template, update_readme
 from stat_icons import glyph
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -245,6 +245,10 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     # Keep the output path stable for publish.sh, but label the actual neighborhood.
     dest = args.output / f"{args.theme}.png"
+    if args.readme:
+        if args.readme.resolve() == dest.resolve():
+            parser.error("README and image paths must differ")
+        read_template(args.readme)
     theme = args.theme
     if theme == "daily":
         today = demo_end if args.demo else now.astimezone(ZoneInfo("Asia/Seoul")).date()

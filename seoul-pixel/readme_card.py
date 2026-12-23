@@ -35,7 +35,7 @@ def link(label, url):
     return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
 
 
-def update_readme(path, theme, login, count, feature, mail, release, demo, metric, image_path, *, summary=""):
+def read_template(path):
     path = Path(path)
     original = ""
     if path.exists():
@@ -48,6 +48,12 @@ def update_readme(path, theme, login, count, feature, mail, release, demo, metri
     if starts or ends:
         if len(starts) != 1 or len(ends) != 1 or starts[0].end() >= ends[0].start():
             raise ValueError("Expected one complete pair of Seoul postcard markers in the README.")
+    return signature, original, starts, ends
+
+
+def update_readme(path, theme, login, count, feature, mail, release, demo, metric, image_path, *, summary=""):
+    path = Path(path)
+    signature, original, starts, ends = read_template(path)
     unit = "public merged PRs" if metric == "merged" else "contributions"
     alt = (f"{theme.capitalize()}, Seoul. {login}: {count:,} {unit} in 365 days. "
            "Each lantern is a day. Woven bands show repository language shares.")

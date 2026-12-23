@@ -26,6 +26,19 @@ class DailyThemeTests(unittest.TestCase):
                     render.main()
                 self.assertEqual(error.exception.code, 2)
 
+    def test_bad_template_does_not_replace_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            card = Path(tmp) / "daily.png"
+            card.write_bytes(b"previous card")
+            readme = Path(tmp) / "README.md"
+            readme.write_text("<!-- seoul-postcard:namsan -->")
+            for target, error in [(readme, ValueError), (card, SystemExit)]:
+                args = ["render", "--demo", "--theme", "daily", "--output", tmp, "--readme", str(target)]
+                with patch.object(sys, "argv", args), self.assertRaises(error):
+                    render.main()
+                self.assertEqual(card.read_bytes(), b"previous card")
+                self.assertEqual(readme.read_text(), "<!-- seoul-postcard:namsan -->")
+
     def test_failed_png_write_preserves_previous_card(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)

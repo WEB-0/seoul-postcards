@@ -11,6 +11,24 @@ import render
 
 
 class DailyThemeTests(unittest.TestCase):
+    def test_failed_png_write_preserves_previous_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            previous = output / "daily.png"
+            previous.write_bytes(b"previous card")
+
+            def interrupted(path, **kwargs):
+                Path(path).write_bytes(b"partial")
+                raise OSError("disk full")
+
+            with patch.object(sys, "argv", ["render", "--demo", "--theme", "daily", "--output", tmp]), \
+                    patch.object(render, "render") as draw:
+                draw.return_value.save.side_effect = interrupted
+                with self.assertRaisesRegex(OSError, "disk full"):
+                    render.main()
+            self.assertEqual(previous.read_bytes(), b"previous card")
+            self.assertEqual(list(output.iterdir()), [previous])
+
     def test_rotation_repeats_every_five_seoul_dates(self):
         start = date(2026, 12, 19)
         expected = ["namsan", "seochon", "gwanghwamun", "jongno", "yeouido", "namsan"]

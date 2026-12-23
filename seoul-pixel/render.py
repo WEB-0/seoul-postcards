@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from random import Random
+from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 from github_data import fetch_activity, fetch_repositories, fetch_mail
 from postage import draw_mail, fit_text, storefront
@@ -239,7 +240,11 @@ def main():
         theme = daily_theme(today)
     card = render(theme, days, languages, repo_stats, release, joined, end, args.demo,
                   login, feature, mail, metric)
-    card.save(dest, optimize=True)
+    # Keep an existing card intact if the encoder or disk fails mid-write.
+    with TemporaryDirectory(dir=args.output) as staging:
+        pending = Path(staging) / dest.name
+        card.save(pending, optimize=True)
+        pending.replace(dest)
     print(dest)
     if args.readme:
         count = sum(value[0] for value in days.values())

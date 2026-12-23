@@ -17,6 +17,26 @@ class ReadmeCardTests(unittest.TestCase):
         update_readme(self.readme, "namsan", "demo", 0, None, None, None, True,
                       "contributions", self.readme.parent / "namsan.png")
 
+    def test_padded_markers_refresh_without_duplicating_the_card(self):
+        self.readme.write_bytes(
+            b"Intro\r\n  <!-- seoul-postcard:jongno -->  \r\nold\r\n"
+            b" <!-- /seoul-postcard -->\t\r\nEnd"
+        )
+        self.refresh()
+        updated = self.readme.read_bytes()
+        self.assertTrue(updated.startswith(b"Intro\r\n<!-- seoul-postcard:namsan -->\r\n"))
+        self.assertTrue(updated.endswith(b"<!-- /seoul-postcard -->\r\nEnd"))
+        self.assertNotIn(b"old", updated)
+        self.assertEqual(updated.count(b"<!-- seoul-postcard:"), 1)
+        self.refresh()
+        self.assertEqual(self.readme.read_bytes(), updated)
+
+    def test_four_space_code_example_is_untouched(self):
+        example = "    <!-- seoul-postcard:jongno -->\n    old\n    <!-- /seoul-postcard -->\n"
+        self.readme.write_text(example)
+        self.refresh()
+        self.assertTrue(self.readme.read_text().startswith(example + "\n<!-- seoul-postcard:namsan -->"))
+
     def test_utf8_bom_preserves_the_first_marker_or_example(self):
         bom = b"\xef\xbb\xbf"
         old = b"<!-- seoul-postcard:jongno -->\r\nold\r\n<!-- /seoul-postcard -->\r\n"

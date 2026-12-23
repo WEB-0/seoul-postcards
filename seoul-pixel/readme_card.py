@@ -6,8 +6,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 MARKUP = re.compile(
-    r"^(?: {0,3}(?P<fence>`{3,}|~{3,})(?P<info>[^\r\n]*)"
-    r"|(?P<opening><!-- seoul-postcard:[a-z]+ -->)|<!-- /seoul-postcard -->)\r?$",
+    r"^ {0,3}(?:(?P<fence>`{3,}|~{3,})(?P<info>[^\r\n]*)"
+    r"|(?P<opening><!-- seoul-postcard:[a-z]+ -->)|<!-- /seoul-postcard -->)[ \t]*\r?$",
     re.MULTILINE,
 )
 

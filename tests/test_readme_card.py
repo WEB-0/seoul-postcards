@@ -17,6 +17,20 @@ class ReadmeCardTests(unittest.TestCase):
         update_readme(self.readme, "namsan", "demo", 0, None, None, None, True,
                       "contributions", self.readme.parent / "namsan.png")
 
+    def test_utf8_bom_preserves_the_first_marker_or_example(self):
+        bom = b"\xef\xbb\xbf"
+        old = b"<!-- seoul-postcard:jongno -->\r\nold\r\n<!-- /seoul-postcard -->\r\n"
+        example = b"```html\r\n" + old + b"```\r\n"
+        for prefix in [bom, bom + example]:
+            with self.subTest(prefix=prefix):
+                self.readme.write_bytes(prefix + old + b"After\r\n")
+                self.refresh()
+                result = self.readme.read_bytes()
+                self.assertTrue(result.startswith(prefix + b"<!-- seoul-postcard:namsan -->\r\n"))
+                self.assertTrue(result.endswith(b"<!-- /seoul-postcard -->\r\nAfter\r\n"))
+                self.refresh()
+                self.assertEqual(result, self.readme.read_bytes())
+
     def test_preserves_examples_and_refreshes_only_the_live_block(self):
         for fence, inside in [("````", "```"), ("~~~", "```")]:
             with self.subTest(fence=fence):

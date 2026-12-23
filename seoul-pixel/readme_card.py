@@ -41,6 +41,9 @@ def update_readme(path, theme, login, count, feature, mail, release, demo, metri
     if path.exists():
         with path.open(encoding="utf-8", newline="") as stream:
             original = stream.read()
+    # A UTF-8 signature precedes the first Markdown line, outside marker offsets.
+    signature = "\ufeff" if original.startswith("\ufeff") else ""
+    original = original[len(signature):]
     starts, ends = postcard_markers(original)
     if starts or ends:
         if len(starts) != 1 or len(ends) != 1 or starts[0].end() >= ends[0].start():
@@ -78,4 +81,4 @@ def update_readme(path, theme, login, count, feature, mail, release, demo, metri
         result = original + gap + card + newline
     if result != original:
         with path.open("w", encoding="utf-8", newline="") as stream:
-            stream.write(result)
+            stream.write(signature + result)

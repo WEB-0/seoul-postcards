@@ -116,6 +116,8 @@ The Seoul scenes and lantern sprite were created with OpenAI ImageGen. The idea 
 
 For a specific sample calendar, add `--demo --theme daily --demo-date 2026-12-19` to preview Namsan. Dates must be on or after 2019-03-01. Live runs always use the current date.
 
+Add `--calendar-csv` to save the 365 daily counts alongside the image, for example `python seoul-pixel/render.py --demo --calendar-csv --output preview`. This replaces `preview/calendar.csv`. The first column is the UTC date. The second is `contributions`, `merged_prs` for the fallback calendar, or `demo_contributions` for sample data. The gallery shares one CSV. Omit the flag for image-only output or a schedule preview.
+
 Pass `--width 640` to the local renderer for a smaller PNG. The aspect ratio is preserved. Omit this option for native resolution.
 
 Run `python seoul-pixel/render.py --schedule` to see the next five scenes starting today in Seoul. Use `--schedule 14` to plan two weeks, or specify any length from 1 to 366 days. Add `--demo --demo-date 2026-12-31` for a specific start date. This command makes no GitHub requests and writes no files.

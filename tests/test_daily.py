@@ -113,6 +113,7 @@ class DailyThemeTests(unittest.TestCase):
                     self.assertIn(f"<!-- seoul-postcard:{name.lower()} -->", text)
                     self.assertIn(f'alt="{name}, Seoul.', text)
                     self.assertIn('7 repositories, 21 stars', text)
+                    self.assertIn('2025-12-19 to 2026-12-18 UTC. Active days: 0 of 365.', text)
                     self.assertIn('C++ 75%, R&amp;D 25%', text)
                     self.assertIn('src="./daily.png"', text)
                     self.assertEqual(list(output.glob("*.png")), [output / "daily.png"])
@@ -136,3 +137,21 @@ class DailyThemeTests(unittest.TestCase):
                 render.main()
             with render.Image.open(Path(tmp) / "seochon.png") as image:
                 image.verify()
+
+    def test_accessible_summary_follows_the_merged_calendar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = Path(tmp) / "README.md"
+            args = ["render", "--output", tmp, "--readme", str(readme)]
+            counts = {date(2024, 2, 28): 4, date(2024, 2, 29): 2}
+            from collections import Counter
+            with (patch.object(sys, "argv", args),
+                  patch.dict(os.environ, GITHUB_REPOSITORY_OWNER="octo", GITHUB_TOKEN="mock"),
+                  patch.object(render, "datetime") as clock,
+                  patch.object(render, "fetch_activity", return_value=({}, "2020-01-01", None)),
+                  patch.object(render, "fetch_repositories", return_value=({}, {"repos": 1, "stars": 0}, None, None, [])),
+                  patch.object(render, "fetch_mail", return_value=(None, Counter(counts)))):
+                clock.now.return_value = datetime(2024, 2, 29, 19, tzinfo=timezone.utc)
+                render.main()
+            text = readme.read_text()
+            self.assertIn("6 public merged PRs", text)
+            self.assertIn("2023-03-02 to 2024-02-29 UTC. Active days: 2 of 365.", text)

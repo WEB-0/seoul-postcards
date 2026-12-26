@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 PROFILE = HERE.parent / "profile"
 DEMO_END = date(2026, 12, 6)  # Sample year used by the postcards in examples/.
+DEMO_JOINED = date(2019, 3, 1)
 WIDTH, SCENE_HEIGHT = 1248, 416
 INK, PAPER, MUTED = "#17192e", "#fff0d9", "#bbc0d3"
 THEMES = {
@@ -38,6 +39,9 @@ def sample_days(start):
     days = {}
     for i in range(365):
         day = start + timedelta(days=i)
+        if day < DEMO_JOINED:
+            days[day] = 0, 0
+            continue
         weights = (3, 2, 3, 3, 3) if day.weekday() >= 5 else (1, 2, 3, 5, 6)
         level = random.choices(range(5), weights=weights)[0]
         count = random.choice(((0,), (1, 2), (3, 4), (5, 6, 7), (8, 9, 10))[level])
@@ -152,13 +156,13 @@ def render(theme, days, languages, repo_stats, release, joined, end, demo, login
     # Each calendar column starts on Sunday.
     left, pitch = 48, 22
     first_row, row_gap = 517, 29
-    for row in range(7):
-        for col in range((end - sunday).days // 7 + 1):
-            day = sunday + timedelta(days=7 * col + row)
-            if day in days:
-                x = left + 8 + col * pitch
-                lamp = lamps[days[day][1]]
-                card.paste(lamp, (x, first_row + row * row_gap), lamp)
+    # Iterate actual dates only. The final week can extend past date.max.
+    for day, (_, level) in days.items():
+        if start <= day <= end:
+            col, row = divmod((day - sunday).days, 7)
+            x = left + 8 + col * pitch
+            lamp = lamps[level]
+            card.paste(lamp, (x, first_row + row * row_gap), lamp)
     for row, label in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
         draw.text((44, first_row + row * row_gap + 12), label, anchor="rm", font=small, fill=MUTED)
 
@@ -214,7 +218,7 @@ def main():
             demo_end = date.fromisoformat(args.demo_date)
         except ValueError:
             parser.error("use YYYY-MM-DD for --demo-date")
-        if demo_end.isoformat() != args.demo_date or demo_end < date(2019, 3, 1):
+        if demo_end.isoformat() != args.demo_date or demo_end < DEMO_JOINED:
             parser.error("use YYYY-MM-DD on or after the sample profile creation date (2019-03-01)")
     now = datetime.now(timezone.utc)
     end = demo_end if args.demo else now.date()
@@ -237,10 +241,10 @@ def main():
         login = "demo"
         feature = {"name": "lantern-atlas", "nameWithOwner":"demo/lantern-atlas"}
         release = {"name":"lantern-atlas", "tagName":"v1.4.0",
-                   "publishedAt":(end - timedelta(days=8)).isoformat()}
-        mail = {"number":42,"external":True,"mergedAt":(end - timedelta(days=3)).isoformat(),
+                   "publishedAt":max(DEMO_JOINED, end - timedelta(days=8)).isoformat()}
+        mail = {"number":42,"external":True,"mergedAt":max(DEMO_JOINED, end - timedelta(days=3)).isoformat(),
                 "repository":{"name":"pixel-garden","nameWithOwner":"demo-studio/pixel-garden"}}
-        joined = "2019-03-01"
+        joined = DEMO_JOINED.isoformat()
     else:
         login, token = os.getenv("GITHUB_REPOSITORY_OWNER"), os.getenv("GITHUB_TOKEN")
         if not login or not token:

@@ -1,5 +1,6 @@
 """Render a GitHub contribution calendar below each Seoul pixel-art scene."""
 import argparse
+import csv
 import os
 import shutil
 from datetime import date, datetime, timedelta, timezone
@@ -197,8 +198,19 @@ def render(theme, days, languages, repo_stats, release, joined, end, demo, login
     return card
 
 
+def write_calendar(path, start, days, metric, demo):
+    """Use the same 365 UTC days and fallback metric as the rendered card."""
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        label = "merged_prs" if metric == "merged" else "contributions"
+        writer.writerow(["date_utc", "demo_" + label if demo else label])
+        for offset in range(365):
+            day = start + timedelta(days=offset)
+            writer.writerow([day.isoformat(), days.get(day, (0, 0))[0]])
+
+
 def publish_previews(previews):
-    """Restore the previous gallery if replacing a later PNG fails."""
+    """Restore previous outputs if replacing a later PNG or CSV fails."""
     if len(previews) == 1:
         pending, target = previews[0]
         pending.replace(target)
@@ -208,7 +220,7 @@ def publish_previews(previews):
     for pending, target in previews:
         if target.is_symlink() or target.exists():
             if not target.is_symlink() and not target.is_file():
-                raise OSError(f"Expected a preview file at {target}")
+                raise OSError(f"Expected an output file at {target}")
             backup = pending.with_suffix(".previous")
             shutil.copy2(target, backup, follow_symlinks=False)
             backups[target] = backup
@@ -234,10 +246,18 @@ def main():
     parser.add_argument("--output", type=Path, default=PROFILE)
     parser.add_argument("--readme", type=Path, help="refresh a marked block in this README")
     parser.add_argument("--demo-date", metavar="YYYY-MM-DD", help="last day of the sample calendar")
+    parser.add_argument("--calendar-csv", action="store_true",
+                        help="also save the underlying daily counts in calendar.csv")
     parser.add_argument("--width", type=int, help="output width in pixels (320 to native width)")
     parser.add_argument("--schedule", nargs="?", type=int, const=len(THEMES), metavar="DAYS",
                         help="preview 1 to 366 days without rendering (default: one rotation)")
     args = parser.parse_args()
+    calendar = args.output / "calendar.csv"
+    if args.calendar_csv:
+        if args.schedule is not None:
+            parser.error("--calendar-csv cannot be used with --schedule")
+        if args.readme and args.readme.resolve() == calendar.resolve():
+            parser.error("README and calendar paths must differ")
     if args.theme == "all":
         if not args.demo or args.readme or args.schedule is not None:
             parser.error("--theme all requires --demo and cannot update a README or print a schedule")
@@ -322,6 +342,10 @@ def main():
             pending = Path(staging) / target.name
             card.save(pending, optimize=True)
             previews.append((pending, target))
+        if args.calendar_csv:
+            pending = Path(staging) / calendar.name
+            write_calendar(pending, start, days, metric, args.demo)
+            previews.append((pending, calendar))
         publish_previews(previews)
         for _, target in previews:
             print(target)

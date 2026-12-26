@@ -126,6 +126,10 @@ def draw_stat(card, x, key, value, small, number_font):
     draw.text((x+33,465),"Merged PRs" if key == "merged" else key.capitalize(),font=small,fill=MUTED,anchor="lt")
 
 
+def calendar_totals(days):
+    return sum(n for n, _ in days.values()), sum(n > 0 for n, _ in days.values())
+
+
 def render(theme, days, languages, repo_stats, release, joined, end, demo, login, feature, mail, metric):
     start = end - timedelta(days=364)
     sunday = start - timedelta(days=(start.weekday() + 1) % 7)
@@ -148,8 +152,7 @@ def render(theme, days, languages, repo_stats, release, joined, end, demo, login
     city_x = 85 + round(draw.textlength(name, font=big))
     draw.text((city_x,441),"· Seoul",font=small,fill=MUTED,anchor="lt")
     draw.text((72,466),f"@{login}  ·  Since {joined[:4]}",font=small,fill=MUTED,anchor="lt")
-    count = sum(value[0] for value in days.values())
-    active = sum(value[0] > 0 for value in days.values())
+    count, active = calendar_totals(days)
     for x,key,value in [(600,"repos",repo_stats["repos"]), (807,"stars",repo_stats["stars"]),
                         (1013,metric,count)]:
         draw_stat(card,x,key,value,small,medium)
@@ -323,11 +326,12 @@ def main():
         for _, target in previews:
             print(target)
     if args.readme:
-        count = sum(value[0] for value in days.values())
+        count, active = calendar_totals(days)
         groups = language_groups(languages)
         total = sum(size for _, size in groups)
         shares = ", ".join(f"{name} {percentage(size, total)}" for name, size in groups)
-        summary = (f"{repo_stats['repos']:,} repositories, {repo_stats['stars']:,} stars. "
+        summary = (f"{start} to {end} UTC. Active days: {active} of 365. "
+                   f"{repo_stats['repos']:,} repositories, {repo_stats['stars']:,} stars. "
                    + (shares or "No language data") + ".")
         update_readme(args.readme, theme, login, count, feature, mail, release, args.demo,
                       metric, dest, summary=summary)

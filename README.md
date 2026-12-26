@@ -69,6 +69,7 @@ With no qualifying PR, the address side shows the date you joined GitHub. With n
 
 ## Placement and troubleshooting
 
+- **Read the calendar without the picture.** The README image description includes the UTC window and the number of active days. A day with several public merged PRs still counts as one active day when the fallback calendar is in use.
 - **Move the card** by moving the whole generated block in your profile README, including both HTML comments. Keep one pair of markers. The next refresh updates the card in its new position.
 - **Workflow missing in Actions?** Check that the file is under `.github/workflows/` on the default branch and Actions is enabled in the repository.
 - **Push rejected?** The job needs `contents: write`, as shown above. Repository or organization rules must allow the workflow to commit to the target branch. Open the failed run to see which rule applied.

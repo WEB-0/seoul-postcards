@@ -1,6 +1,7 @@
 """Render a GitHub contribution calendar below each Seoul pixel-art scene."""
 import argparse
 import os
+import shutil
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -193,6 +194,35 @@ def render(theme, days, languages, repo_stats, release, joined, end, demo, login
     return card
 
 
+def publish_previews(previews):
+    """Restore the previous gallery if replacing a later PNG fails."""
+    if len(previews) == 1:
+        pending, target = previews[0]
+        pending.replace(target)
+        return
+    backups = {}
+    # Back up in the staging directory before changing any published file.
+    for pending, target in previews:
+        if target.is_symlink() or target.exists():
+            if not target.is_symlink() and not target.is_file():
+                raise OSError(f"Expected a preview file at {target}")
+            backup = pending.with_suffix(".previous")
+            shutil.copy2(target, backup, follow_symlinks=False)
+            backups[target] = backup
+    published = []
+    try:
+        for pending, target in previews:
+            pending.replace(target)
+            published.append(target)
+    except OSError:
+        for target in reversed(published):
+            if target in backups:
+                backups[target].replace(target)
+            else:
+                target.unlink()
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="use clearly marked sample data")
@@ -289,8 +319,8 @@ def main():
             pending = Path(staging) / target.name
             card.save(pending, optimize=True)
             previews.append((pending, target))
-        for pending, target in previews:
-            pending.replace(target)
+        publish_previews(previews)
+        for _, target in previews:
             print(target)
     if args.readme:
         count = sum(value[0] for value in days.values())

@@ -116,3 +116,23 @@ class DailyThemeTests(unittest.TestCase):
                     self.assertIn('C++ 75%, R&amp;D 25%', text)
                     self.assertIn('src="./daily.png"', text)
                     self.assertEqual(list(output.glob("*.png")), [output / "daily.png"])
+
+    def test_first_demo_day_has_no_history_before_joining(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(render, "render") as draw:
+            args = ["render", "--demo", "--demo-date", "2019-03-01", "--output", tmp]
+            draw.return_value.save.side_effect = lambda path, **kw: Path(path).touch()
+            with patch.object(sys, "argv", args):
+                render.main()
+            _, days, _, _, release, joined, _, _, _, _, mail, _ = draw.call_args.args
+            self.assertEqual(len(days), 365)
+            self.assertTrue(all(days[d] == (0, 0) for d in days if d.isoformat() < joined))
+            self.assertEqual(release["publishedAt"], joined)
+            self.assertEqual(mail["mergedAt"], joined)
+
+    def test_last_supported_day_renders_a_partial_week(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["render", "--demo", "--demo-date", date.max.isoformat(), "--output", tmp]
+            with patch.object(sys, "argv", args):
+                render.main()
+            with render.Image.open(Path(tmp) / "seochon.png") as image:
+                image.verify()

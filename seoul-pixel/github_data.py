@@ -84,6 +84,7 @@ def fetch_repositories(login, token):
     languages = Counter()
     stats = dict(repos=0, stars=0)
     public_repos = []
+    seen_repos = set()
     newest = None
     featured = None
     cursor = None
@@ -91,6 +92,10 @@ def fetch_repositories(login, token):
         data = graphql(token, REPOS_QUERY, {"login": login, "after": cursor})
         repositories = data["user"]["repositories"]
         for repo in repositories["nodes"]:
+            # A repository can move between pages while a profile is being read.
+            if not repo or repo["id"] in seen_repos:
+                continue
+            seen_repos.add(repo["id"])
             public_repos.append(repo["nameWithOwner"])
             if repo["isFork"]:
                 continue

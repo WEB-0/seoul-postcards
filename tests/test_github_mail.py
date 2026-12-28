@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "seoul-pixel"))
-from github_data import fetch_mail
+from github_data import fetch_mail, fetch_repositories
 
 
 def closed_pr(number, updated, merged=None):
@@ -19,6 +19,28 @@ def closed_pr(number, updated, merged=None):
 
 def api_page(items):
     return io.BytesIO(json.dumps(items).encode())
+
+
+class RepositoryPagesTests(unittest.TestCase):
+    def test_repeated_repo_and_missing_node_do_not_inflate_profile_totals(self):
+        def repo(identity, name, stars):
+            return dict(id=identity, name=name, nameWithOwner=f"octo/{name}", url=f"https://github.com/octo/{name}",
+                        stargazerCount=stars, isFork=False, latestRelease=None,
+                        languages={"edges": [{"node": {"name": "Go"}, "size": 100}],
+                                   "pageInfo": {"hasNextPage": False}})
+
+        def page(nodes, cursor=None):
+            return {"user": {"repositories": {"nodes": nodes,
+                    "pageInfo": {"hasNextPage": bool(cursor), "endCursor": cursor}}}}
+
+        pages = [page([repo("R1", "cards", 4)], "next"),
+                 page([repo("R1", "renamed", 4), None, repo("R2", "garden", 7)])]
+        with patch("github_data.graphql", side_effect=pages):
+            languages, stats, _, featured, repos = fetch_repositories("octo", "test")
+        self.assertEqual(stats, {"repos": 2, "stars": 11})
+        self.assertEqual(languages, {"Go": 200})
+        self.assertEqual(featured["name"], "garden")
+        self.assertEqual(repos, ["octo/cards", "octo/garden"])
 
 
 class HistoricalMailTests(unittest.TestCase):

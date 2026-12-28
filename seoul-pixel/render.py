@@ -209,14 +209,14 @@ def write_calendar(path, start, days, metric, demo):
             writer.writerow([day.isoformat(), days.get(day, (0, 0))[0]])
 
 
-def publish_previews(previews):
-    """Restore previous outputs if replacing a later PNG or CSV fails."""
+def publish_previews(previews, *, finalize=None):
+    """Keep backups until the last output, including an optional README, is ready."""
     # A staged file inherits the current umask, not the previous output's
     # permissions. Set its mode before publication, including single-card runs.
     for pending, target in previews:
         if not target.is_symlink() and target.is_file():
             pending.chmod(target.stat().st_mode & 0o777)
-    if len(previews) == 1:
+    if len(previews) == 1 and finalize is None:
         pending, target = previews[0]
         pending.replace(target)
         return
@@ -234,7 +234,9 @@ def publish_previews(previews):
         for pending, target in previews:
             pending.replace(target)
             published.append(target)
-    except OSError:
+        if finalize is not None:
+            finalize()
+    except (OSError, ValueError):
         for target in reversed(published):
             if target in backups:
                 backups[target].replace(target)
@@ -334,6 +336,17 @@ def main():
         today = demo_end if args.demo else now.astimezone(ZoneInfo("Asia/Seoul")).date()
         theme = daily_theme(today)
     scenes = THEMES if args.theme == "all" else (theme,)
+    def finish_readme():
+        count, active = calendar_totals(days)
+        groups = language_groups(languages)
+        total = sum(size for _, size in groups)
+        shares = ", ".join(f"{name} {percentage(size, total)}" for name, size in groups)
+        summary = (f"{start} to {end} UTC. Active days: {active} of 365. "
+                   f"{repo_stats['repos']:,} repositories, {repo_stats['stars']:,} stars. "
+                   + (shares or "No language data") + ".")
+        update_readme(args.readme, theme, login, count, feature, mail, release, args.demo,
+                      metric, dest, summary=summary)
+
     # Finish encoding all scenes before replacing any of the existing previews.
     with TemporaryDirectory(dir=args.output) as staging:
         previews = []
@@ -351,19 +364,9 @@ def main():
             pending = Path(staging) / calendar.name
             write_calendar(pending, start, days, metric, args.demo)
             previews.append((pending, calendar))
-        publish_previews(previews)
+        publish_previews(previews, finalize=finish_readme if args.readme else None)
         for _, target in previews:
             print(target)
-    if args.readme:
-        count, active = calendar_totals(days)
-        groups = language_groups(languages)
-        total = sum(size for _, size in groups)
-        shares = ", ".join(f"{name} {percentage(size, total)}" for name, size in groups)
-        summary = (f"{start} to {end} UTC. Active days: {active} of 365. "
-                   f"{repo_stats['repos']:,} repositories, {repo_stats['stars']:,} stars. "
-                   + (shares or "No language data") + ".")
-        update_readme(args.readme, theme, login, count, feature, mail, release, args.demo,
-                      metric, dest, summary=summary)
 
 
 if __name__ == "__main__":

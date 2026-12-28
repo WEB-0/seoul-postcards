@@ -70,6 +70,30 @@ class DailyThemeTests(unittest.TestCase):
             with render.Image.open(Path(tmp) / "seochon.png") as image:
                 self.assertEqual(image.size, (render.WIDTH // 2, 498))
 
+    def test_readme_failure_rolls_back_the_image_and_calendar(self):
+        for previous in (False, True):
+            with self.subTest(previous=previous), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                readme = root / "README.md"
+                readme.write_bytes(b"# profile\n")
+                if previous:
+                    (root / "seochon.png").write_bytes(b"original")
+                    (root / "calendar.csv").write_bytes(b"earlier")
+                before = {p.name: p.read_bytes() for p in root.iterdir()}
+                flags = ["render", "--demo", "--calendar-csv", "--output", tmp, "--readme", str(readme)]
+                replace = Path.replace
+
+                def reject_readme(source, target):
+                    if target == readme.resolve():
+                        raise PermissionError("README busy")
+                    return replace(source, target)
+
+                with patch.object(sys, "argv", flags), patch.object(Path, "replace", reject_readme), \
+                     patch("builtins.print") as printed, self.assertRaisesRegex(PermissionError, "README busy"):
+                    render.main()
+                self.assertEqual({p.name: p.read_bytes() for p in root.iterdir()}, before)
+                printed.assert_not_called()
+
     def test_failed_png_write_preserves_previous_card(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
